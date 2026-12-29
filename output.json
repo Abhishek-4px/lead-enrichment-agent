@@ -12,17 +12,14 @@
         "https://www.postman.com/pricing/"
       ],
       "usage": {
-        "calls": 2,
-        "input_tokens": 8527,
-        "output_tokens": 397,
+        "calls": 1,
+        "input_tokens": 4242,
+        "output_tokens": 242,
         "estimated_cost_usd": 0.0
       },
-      "warnings": [
-        "search failed (DDGSException): \"Abhinav Asthana\" postman linkedin",
-        "search failed (DDGSException): \"Ankit Sobti\" postman linkedin"
-      ],
-      "company_overview": "Postman is the world's leading API platform that simplifies each step of the API lifecycle and streamlines collaboration so you can create better APIs faster. Trusted by over 50 million developers and 500,000 companies, including 98% of the Fortune 500.",
-      "target_audience": "developers",
+      "warnings": [],
+      "company_overview": "Postman is an API platform designed to simplify the API lifecycle and streamline collaboration. The company offers tools for API engineering, testing, mocking, monitoring, and governance.",
+      "target_audience": "Developers, API teams, organizations building and distributing APIs at scale, AI agents, and companies looking to improve API quality and governance.",
       "contact_emails": [
         "accommodations@postman.com",
         "info-jp@postman.com",
@@ -32,25 +29,25 @@
         {
           "name": "Abhinav Asthana",
           "role": "CEO and co-founder",
-          "linkedin_url": null,
-          "linkedin_source": null
+          "linkedin_url": "https://www.linkedin.com/in/abhinavasthana",
+          "linkedin_source": "web_search"
         },
         {
           "name": "Ankit Sobti",
-          "role": "co-founder",
-          "linkedin_url": null,
-          "linkedin_source": null
+          "role": "Co-founder",
+          "linkedin_url": "https://www.linkedin.com/in/ankit-sobti",
+          "linkedin_source": "web_search"
         },
         {
           "name": "Abhijit Kane",
-          "role": "co-founder",
+          "role": "Co-founder",
           "linkedin_url": "https://in.linkedin.com/in/abhijitkane",
           "linkedin_source": "web_search"
         }
       ],
       "leadership_source": "website",
-      "data_confidence_score": 0.95,
-      "seconds": 182.3
+      "data_confidence_score": 1.0,
+      "seconds": 100.9
     },
     {
       "domain": "supabase.com",
@@ -63,17 +60,14 @@
         "https://supabase.com/customers"
       ],
       "usage": {
-        "calls": 4,
-        "input_tokens": 11035,
-        "output_tokens": 360,
+        "calls": 1,
+        "input_tokens": 4419,
+        "output_tokens": 137,
         "estimated_cost_usd": 0.0
       },
-      "warnings": [
-        "search failed (DDGSException): supabase co-founder linkedin",
-        "search failed (DDGSException): \"Paul Copplestone\" supabase linkedin"
-      ],
-      "company_overview": "Supabase is an open-source Postgres development platform that provides full databases, authentication, and real-time features for building applications. It serves over 10 million registered developers and has raised $1 billion in funding from leading investors.",
-      "target_audience": "developers",
+      "warnings": [],
+      "company_overview": "Supabase is an open-source Postgres development platform that provides features such as authentication, row-level security, edge functions, storage, real-time data synchronization, and vector embedding search. It offers production-ready templates for various frameworks including React, Next.js, Flutter, and Expo.",
+      "target_audience": "Developers building web and mobile applications who need a backend infrastructure including database, authentication, storage, and real-time capabilities without managing servers.",
       "contact_emails": [
         "abuse@supabase.com",
         "help-events@supabase.com",
@@ -84,14 +78,14 @@
       "leadership": [
         {
           "name": "Paul Copplestone",
-          "role": "Co-founder & CEO",
-          "linkedin_url": null,
-          "linkedin_source": null
+          "role": "Founder",
+          "linkedin_url": "https://www.linkedin.com/in/paulcopplestone",
+          "linkedin_source": "web_search"
         }
       ],
-      "leadership_source": "web_search",
-      "data_confidence_score": 0.8,
-      "seconds": 129.6
+      "leadership_source": "website",
+      "data_confidence_score": 0.85,
+      "seconds": 69.6
     },
     {
       "domain": "vapi.ai",
@@ -99,18 +93,22 @@
       "pages_crawled": [
         "https://vapi.ai/",
         "https://vapi.ai/pricing",
-        "https://vapi.ai/customers"
+        "https://vapi.ai/customers",
+        "https://vapi.ai/privacy",
+        "https://vapi.ai/terms-of-service"
       ],
       "usage": {
-        "calls": 3,
-        "input_tokens": 6379,
-        "output_tokens": 582,
+        "calls": 2,
+        "input_tokens": 3989,
+        "output_tokens": 420,
         "estimated_cost_usd": 0.0
       },
       "warnings": [],
-      "company_overview": "Vapi is a unified platform that enables builders to build, deploy, and improve advanced voice AI agents with enterprise-grade configurability and orchestration. The company provides infrastructure for telephony integrations, real-time monitoring, and scalable support for use cases ranging from customer service to healthcare scheduling.",
-      "target_audience": "Builders, early teams, scaling production teams, sophisticated organizations, Fortune 100 enterprises, and global companies across industries like automotive, healthcare, logistics, and staffing.",
-      "contact_emails": [],
+      "company_overview": "Vapi is a platform for building advanced voice AI agents. The company offers a unified platform for orchestration, real-time monitoring, and enterprise-grade configurability.",
+      "target_audience": "Builders, early teams, scaling teams in production, sophisticated organizations, Fortune 100 enterprises, healthcare providers, automotive marketplaces, freight companies, staffing agencies, and marketplace platforms.",
+      "contact_emails": [
+        "support@vapi.ai"
+      ],
       "leadership": [
         {
           "name": "Jordan Dearsley",
@@ -120,14 +118,14 @@
         },
         {
           "name": "Nikhil Gupta",
-          "role": "Co-Founder & CTO",
+          "role": "Co-founder",
           "linkedin_url": "https://www.linkedin.com/in/nikhilro",
           "linkedin_source": "web_search"
         }
       ],
       "leadership_source": "web_search",
-      "data_confidence_score": 0.8,
-      "seconds": 124.2
+      "data_confidence_score": 1.0,
+      "seconds": 89.7
     }
   ]
 }

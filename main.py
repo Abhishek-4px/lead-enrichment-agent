@@ -2,6 +2,7 @@
 """CLI: python main.py postman.com supabase.com vapi.ai  ->  output.json"""
 import argparse
 import json
+import re
 from urllib.parse import urlparse
 
 from dotenv import load_dotenv
@@ -17,7 +18,11 @@ def clean_domain(value: str) -> str:
     """Accept 'https://www.x.com/path' or 'x.com'."""
     value = value.strip().lower()
     host = urlparse(value if "://" in value else f"https://{value}").netloc.split(":")[0]
-    return host.removeprefix("www.")
+    host = host.removeprefix("www.")
+    # Public domain names only: no localhost, bare hostnames or IP literals.
+    if not re.fullmatch(r"([a-z0-9-]+\.)+[a-z][a-z0-9-]+", host):
+        raise ValueError(f"not a public domain: {value!r}")
+    return host
 
 
 def main() -> None:
@@ -29,10 +34,15 @@ def main() -> None:
     args = parser.parse_args()
     load_dotenv()
 
+    try:
+        domains = [clean_domain(d) for d in args.domains]
+    except ValueError as exc:
+        parser.error(str(exc))
+
     results = []
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True)
-        for domain in map(clean_domain, args.domains):
+        for domain in domains:
             print(f"-> {domain}", flush=True)
             context = browser.new_context(
                 user_agent=("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "

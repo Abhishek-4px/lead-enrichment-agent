@@ -1,4 +1,5 @@
 """Headless-browser retrieval: render pages, strip boilerplate, harvest contacts. No LLM here."""
+import ipaddress
 import re
 from dataclasses import dataclass, field
 from urllib.parse import urljoin, urlparse
@@ -39,13 +40,24 @@ def find_emails(*chunks: str) -> set[str]:
 
 
 def same_site(url: str, domain: str) -> bool:
-    host = urlparse(url).netloc.lower().split(":")[0]
+    parsed = urlparse(url)
+    if parsed.username or parsed.password:
+        return False
+    host = (parsed.hostname or "").lower()
     return host == domain or host.endswith("." + domain)
 
 
 def path_words(url: str) -> set[str]:
     """'/company/about-us' -> {'company', 'about', 'us'}. Whole words, so '/beteam' is not 'team'."""
     return set(re.split(r"[/_.-]+", urlparse(url).path.lower())) - {""}
+
+
+def is_public_ip(address: str) -> bool:
+    """False for loopback, private, link-local and cloud-metadata addresses (SSRF guard)."""
+    try:
+        return ipaddress.ip_address(address).is_global
+    except ValueError:
+        return False
 
 
 def rank_links(links: list[dict], domain: str, limit: int) -> list[str]:
@@ -68,7 +80,7 @@ def rank_links(links: list[dict], domain: str, limit: int) -> list[str]:
     return list(dict.fromkeys(ordered))[:limit]
 
 
-def fetch(context: BrowserContext, url: str, log: list[str], retries: int = 1) -> Page | None:
+def fetch(context: BrowserContext, url: str, domain: str, log: list[str], retries: int = 1) -> Page | None:
     """Render one URL. Returns None (and logs why) instead of raising."""
     for attempt in range(retries + 1):
         page = context.new_page()
@@ -84,6 +96,11 @@ def fetch(context: BrowserContext, url: str, log: list[str], retries: int = 1) -
                 continue
             if status >= 400:
                 log.append(f"HTTP {status}: {url}")
+                return None
+            # Checked before reading anything: redirects must stay on the target site and on a public address.
+            server = resp.server_addr() if resp else None
+            if not same_site(page.url, domain) or (server and not is_public_ip(server["ipAddress"])):
+                log.append(f"blocked off-site or private redirect: {url} -> {page.url}")
                 return None
             data = page.evaluate(HARVEST_JS)
             head = (data["title"] + " " + data["raw"][:600]).lower()
@@ -101,7 +118,8 @@ def fetch(context: BrowserContext, url: str, log: list[str], retries: int = 1) -
 
 
 def crawl(context: BrowserContext, domain: str, max_pages: int, log: list[str]) -> list[Page]:
-    home = fetch(context, f"https://{domain}", log) or fetch(context, f"https://www.{domain}", log, retries=0)
+    home = (fetch(context, f"https://{domain}", domain, log)
+            or fetch(context, f"https://www.{domain}", domain, log, retries=0))
     if home is None:
         return []
     targets = rank_links(home.links, domain, max_pages - 1)
@@ -110,7 +128,7 @@ def crawl(context: BrowserContext, domain: str, max_pages: int, log: list[str]) 
     pages = [home]
     seen = {home.url.rstrip("/")}
     for url in targets:
-        page = fetch(context, url, log)
+        page = fetch(context, url, domain, log)
         if page and page.url.rstrip("/") not in seen:  # redirects often land on an already-seen page
             seen.add(page.url.rstrip("/"))
             pages.append(page)

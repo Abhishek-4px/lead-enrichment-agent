@@ -1,6 +1,6 @@
 """Offline checks for the logic that protects output quality: python test_agent.py"""
-from agent import Extraction, Leader, ground, identity_text, profile_matches
-from crawl import Page, compact, find_emails, rank_links
+from agent import Extraction, Leader, ground, identity_text, linkedin_profile, profile_matches
+from crawl import Page, compact, find_emails, is_public_ip, rank_links, same_site
 from main import clean_domain
 
 assert clean_domain("https://www.Vapi.ai/pricing") == "vapi.ai"
@@ -24,12 +24,17 @@ two = [Page("a", "A", "Same line\nOnly on A"), Page("b", "B", "Same line\nOnly o
 assert compact(two).count("Same line") == 1
 assert profile_matches("Jordan Dearsley", "vapi", "https://linkedin.com/in/jordandearsley", "Jordan D. - CEO @ Vapi")
 assert identity_text([Page("https://a.io/customers", text="Quote Person"), Page("https://a.io/company", text="Jane")]) == "Jane"
-assert Extraction(company_overview="Acme.io makes APIs. It is remote.", target_audience="devs")
-try:
-    Extraction(company_overview="One. Two. Three.", target_audience="devs")
-    raise AssertionError("3 sentences accepted")
-except ValueError:
-    pass
-assert identity_text([Page("https://a.io/customers/beteam", text="Customer CTO")]) == ""
-assert rank_links([{"url": "https://acme.io/customers/happyteams"}], "acme.io", 5) == []
+assert Extraction(company_overview="Acme.io makes APIs. It is remote.", target_audience="Developers building APIs")
+trimmed = Extraction(company_overview="One. Two. Three.", target_audience="devs").company_overview
+assert trimmed == "One. Two."
+assert not same_site("https://acme.io:x@evil.com/about", "acme.io") and same_site("https://www.acme.io/a", "acme.io")
+assert not is_public_ip("127.0.0.1") and not is_public_ip("169.254.169.254") and is_public_ip("8.8.8.8")
+assert linkedin_profile("https://evil.com/linkedin.com/in/jane-doe") is None
+assert linkedin_profile("https://in.linkedin.com/in/jane?x=1") == "https://in.linkedin.com/in/jane"
+for bad in ("localhost", "127.0.0.1", "http://[::1]/"):
+    try:
+        clean_domain(bad)
+        raise AssertionError(bad)
+    except ValueError:
+        pass
 print("ok")

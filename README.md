@@ -37,6 +37,7 @@ python test_agent.py                            # offline checks
 | `main.py` | CLI, browser lifecycle, per-domain failure isolation. |
 
 1. **Crawl:** homepage plus the best about/company/team/contact/pricing/customers links.
+If no email is found, privacy/terms/security pages are read for addresses only (not sent to the model).
 2. **Trim:** scripts, styles, SVGs, nav, header, footer and forms are removed; repeated lines are dropped;
    text is capped per page and per company. No raw HTML reaches the model.
 3. **Extract:** the reply must match a Pydantic schema (including "exactly 2 sentences"); failures are sent
@@ -61,6 +62,12 @@ Each of these fixed a wrong value seen on the three test domains:
 HTTP 4xx/5xx, timeouts, bot-block pages and search failures are recorded in each result's `warnings`; 429s are
 retried. A domain that fails completely is returned with `status: "failed"` and the batch continues.
 `output.json` is rewritten after every domain.
+
+## Safety
+
+The crawler only reads pages that end up on the target domain at a public IP, and `main.py` rejects
+`localhost` and IP addresses. The check runs after navigation: a redirect request is still sent, but its
+content is never read. Run behind an egress proxy if you expose this to untrusted input.
 
 ## Confidence score
 

@@ -46,7 +46,9 @@ def _raw_call(system: str, user: str, schema: dict, cfg: dict) -> tuple[str, int
             "format": schema, "options": {"temperature": 0, "num_ctx": 16384}}, {})
         return data["message"]["content"], data.get("prompt_eval_count", 0), data.get("eval_count", 0)
     base = cfg["base_url"] or "https://api.openai.com/v1"
-    messages[0]["content"] += "\nReply with one JSON object matching this JSON Schema:\n" + json.dumps(schema)
+    messages[0]["content"] += (
+        f"\nReply with one JSON object of actual values with the keys {list(schema.get('properties', {}))}. "
+        "Do not repeat the schema. It must validate against this JSON Schema:\n" + json.dumps(schema))
     data = _post(f"{base}/chat/completions",
                  {"model": cfg["model"], "messages": messages, "temperature": 0,
                   "response_format": {"type": "json_object"}},
@@ -57,7 +59,7 @@ def _raw_call(system: str, user: str, schema: dict, cfg: dict) -> tuple[str, int
 
 def ask(system: str, user: str, model: type[T], usage: dict, attempts: int = 3) -> T:
     """Return a validated `model`. A schema failure is fed back to the LLM and retried."""
-    cfg, feedback = config(), ""
+    cfg, feedback, error = config(), "", ""
     for _ in range(attempts):
         text, tokens_in, tokens_out = _raw_call(system, user + feedback, model.model_json_schema(), cfg)
         usage["calls"] += 1
@@ -68,5 +70,6 @@ def ask(system: str, user: str, model: type[T], usage: dict, attempts: int = 3) 
         try:
             return model.model_validate_json(text)
         except ValidationError as exc:
-            feedback = f"\n\nYour last reply was rejected: {str(exc)[:500]}\nReturn corrected JSON only."
-    raise RuntimeError(f"no valid {model.__name__} after {attempts} attempts")
+            error = str(exc)[:500]
+            feedback = f"\n\nYour last reply was rejected: {error}\nReturn corrected JSON only."
+    raise RuntimeError(f"no valid {model.__name__} after {attempts} attempts: {error}")
