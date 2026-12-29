@@ -2,7 +2,7 @@
 import ipaddress
 import re
 from dataclasses import dataclass, field
-from urllib.parse import urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 
 from playwright.sync_api import BrowserContext, Error as PlaywrightError
 
@@ -10,8 +10,8 @@ from playwright.sync_api import BrowserContext, Error as PlaywrightError
 KEYWORDS = ["about", "company", "team", "leadership", "contact", "pricing", "customers"]
 BLOCK_SIGNS = ("just a moment", "verify you are human", "access denied", "attention required", "captcha")
 EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
-# Addresses that show up in docs/code samples or asset names rather than as real contact points.
-JUNK_EMAIL = re.compile(r"(example|domain|yourcompany|sentry|wixpress)\.|\.(png|jpe?g|svg|webp|gif)$", re.I)
+# Placeholder addresses and asset names. Third-party addresses are dropped later by the company-domain filter.
+JUNK_EMAIL = re.compile(r"@(example|domain|yourcompany)\.|\.(png|jpe?g|svg|webp|gif)$", re.I)
 
 # Runs inside the rendered page. Links and emails are read BEFORE nav/footer are removed,
 # because that is where contact addresses and social links usually live.
@@ -19,10 +19,13 @@ HARVEST_JS = """() => {
   const links = [...document.querySelectorAll('a[href]')].map(a => ({
     url: a.href, text: (a.innerText || a.getAttribute('aria-label') || '').trim().slice(0, 80)}));
   const raw = document.body ? document.body.innerText : '';
+  const htmlChars = document.documentElement.outerHTML.length;
   document.querySelectorAll('script,style,svg,noscript,iframe,nav,header,footer,form,template,[aria-hidden="true"]')
     .forEach(e => e.remove());
   const main = document.querySelector('main') || document.body;
-  return {title: document.title, links, raw, text: main ? main.innerText : ''};
+  // Some sites leave <main> empty, or mark the whole app aria-hidden behind a cookie modal.
+  const text = main ? main.innerText : '';
+  return {title: document.title, links, raw, htmlChars, text: text.length > 200 ? text : raw};
 }"""
 
 
@@ -33,6 +36,7 @@ class Page:
     text: str = ""
     links: list[dict] = field(default_factory=list)
     emails: set[str] = field(default_factory=set)
+    html_chars: int = 0  # size of the rendered page before any trimming
 
 
 def find_emails(*chunks: str) -> set[str]:
@@ -107,8 +111,10 @@ def fetch(context: BrowserContext, url: str, domain: str, log: list[str], retrie
             if len(data["raw"]) < 2_000 and any(s in head for s in BLOCK_SIGNS):
                 log.append(f"bot blocker: {url}")
                 return None
-            mailtos = " ".join(l["url"][7:].split("?")[0] for l in data["links"] if l["url"].startswith("mailto:"))
-            return Page(page.url, data["title"], data["text"], data["links"], find_emails(data["raw"], mailtos))
+            mailtos = " ".join(unquote(l["url"][7:].split("?")[0]) for l in data["links"]
+                               if l["url"].startswith("mailto:"))
+            return Page(page.url, data["title"], data["text"], data["links"],
+                        find_emails(data["raw"], mailtos), data["htmlChars"])
         except PlaywrightError as exc:
             if attempt == retries:
                 log.append(f"{type(exc).__name__}: {url}: {str(exc).splitlines()[0][:120]}")
@@ -136,15 +142,15 @@ def crawl(context: BrowserContext, domain: str, max_pages: int, log: list[str]) 
 
 
 def compact(pages: list[Page], per_page: int = 6_000, total: int = 22_000) -> str:
-    """Token budget: drop lines already seen on an earlier page, then cap per page and overall."""
+    """Token budget: drop long lines repeated from an earlier page, then cap per page and overall.
+
+    Short lines are always kept: "Co-founder" under three different names is data, not boilerplate.
+    """
     seen: set[str] = set()
     out = []
     for page in pages:
-        lines = []
-        for line in page.text.splitlines():
-            line = " ".join(line.split())
-            if len(line) > 2 and line not in seen:
-                seen.add(line)
-                lines.append(line)
+        lines = [" ".join(line.split()) for line in page.text.splitlines()]
+        lines = [line for line in lines if len(line) > 1 and line not in seen]
+        seen.update(line for line in lines if len(line) >= 40)
         out.append(f"## {page.title} ({page.url})\n" + "\n".join(lines)[:per_page])
     return "\n\n".join(out)[:total]

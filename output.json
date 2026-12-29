@@ -13,17 +13,17 @@
       ],
       "usage": {
         "calls": 1,
-        "input_tokens": 4242,
-        "output_tokens": 242,
+        "input_tokens": 4584,
+        "output_tokens": 249,
         "estimated_cost_usd": 0.0
       },
       "warnings": [],
-      "company_overview": "Postman is an API platform designed to simplify the API lifecycle and streamline collaboration. The company offers tools for API engineering, testing, mocking, monitoring, and governance.",
-      "target_audience": "Developers, API teams, organizations building and distributing APIs at scale, AI agents, and companies looking to improve API quality and governance.",
+      "company_overview": "Postman is an API platform designed to simplify the API lifecycle and streamline collaboration for building and using APIs. The company offers tools for API discovery, testing, mocking, monitoring, and CI integration.",
+      "target_audience": "Developers, API teams, organizations managing APIs at scale, AI agents, and enterprises requiring governance and audit logs.",
       "contact_emails": [
+        "info@postman.com",
         "accommodations@postman.com",
-        "info-jp@postman.com",
-        "info@postman.com"
+        "info-jp@postman.com"
       ],
       "leadership": [
         {
@@ -46,8 +46,12 @@
         }
       ],
       "leadership_source": "website",
-      "data_confidence_score": 1.0,
-      "seconds": 100.9
+      "data_confidence_score": 0.97,
+      "context": {
+        "html_chars": 2556609,
+        "sent_to_llm_chars": 17968
+      },
+      "seconds": 175.1
     },
     {
       "domain": "supabase.com",
@@ -61,16 +65,16 @@
       ],
       "usage": {
         "calls": 1,
-        "input_tokens": 4419,
-        "output_tokens": 137,
+        "input_tokens": 4686,
+        "output_tokens": 178,
         "estimated_cost_usd": 0.0
       },
       "warnings": [],
-      "company_overview": "Supabase is an open-source Postgres development platform that provides features such as authentication, row-level security, edge functions, storage, real-time data synchronization, and vector embedding search. It offers production-ready templates for various frameworks including React, Next.js, Flutter, and Expo.",
-      "target_audience": "Developers building web and mobile applications who need a backend infrastructure including database, authentication, storage, and real-time capabilities without managing servers.",
+      "company_overview": "Supabase is an open-source Postgres development platform offering features like authentication, real-time data synchronization, storage, and vector search. It provides ready-to-use REST APIs and integrates with various frameworks such as React, Next.js, Flutter, and Expo.",
+      "target_audience": "Developers building web, mobile, and multiplayer applications who need a scalable backend solution with features like authentication, database management, file storage, and real-time capabilities. It appeals to startups, fast-growing companies, and individuals looking for an alternative to Firebase or custom backend development.",
       "contact_emails": [
-        "abuse@supabase.com",
         "help-events@supabase.com",
+        "abuse@supabase.com",
         "legal@supabase.com",
         "privacy@supabase.com",
         "security@supabase.com"
@@ -78,14 +82,18 @@
       "leadership": [
         {
           "name": "Paul Copplestone",
-          "role": "Founder",
+          "role": "Founder/CEO",
           "linkedin_url": "https://www.linkedin.com/in/paulcopplestone",
           "linkedin_source": "web_search"
         }
       ],
       "leadership_source": "website",
-      "data_confidence_score": 0.85,
-      "seconds": 69.6
+      "data_confidence_score": 0.82,
+      "context": {
+        "html_chars": 1639543,
+        "sent_to_llm_chars": 17564
+      },
+      "seconds": 85.6
     },
     {
       "domain": "vapi.ai",
@@ -99,33 +107,37 @@
       ],
       "usage": {
         "calls": 2,
-        "input_tokens": 3989,
-        "output_tokens": 420,
+        "input_tokens": 4520,
+        "output_tokens": 487,
         "estimated_cost_usd": 0.0
       },
       "warnings": [],
-      "company_overview": "Vapi is a platform for building advanced voice AI agents. The company offers a unified platform for orchestration, real-time monitoring, and enterprise-grade configurability.",
-      "target_audience": "Builders, early teams, scaling teams in production, sophisticated organizations, Fortune 100 enterprises, healthcare providers, automotive marketplaces, freight companies, staffing agencies, and marketplace platforms.",
+      "company_overview": "Vapi is a platform for building advanced voice AI agents, offering orchestration, real-time monitoring, and enterprise-grade configurability. The company provides infrastructure to handle telephony, integrations, and conversation flows with sub-500ms latency.",
+      "target_audience": "Builders, early teams, scaling teams in production, sophisticated organizations, enterprises (Fortune 100), developers, and businesses needing enterprise-ready capabilities like SSO, OAuth, RBAC, SOC 2/HIPAA/PCI compliance, and scalable infrastructure.",
       "contact_emails": [
         "support@vapi.ai"
       ],
       "leadership": [
         {
           "name": "Jordan Dearsley",
-          "role": "Founder & CEO",
+          "role": "Founder, CEO, Co-founder",
           "linkedin_url": "https://www.linkedin.com/in/jordandearsley",
           "linkedin_source": "web_search"
         },
         {
           "name": "Nikhil Gupta",
-          "role": "Co-founder",
+          "role": "Co-founder, CTO",
           "linkedin_url": "https://www.linkedin.com/in/nikhilro",
           "linkedin_source": "web_search"
         }
       ],
       "leadership_source": "web_search",
-      "data_confidence_score": 1.0,
-      "seconds": 89.7
+      "data_confidence_score": 0.8,
+      "context": {
+        "html_chars": 5138585,
+        "sent_to_llm_chars": 9959
+      },
+      "seconds": 89.1
     }
   ]
 }

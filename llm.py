@@ -17,9 +17,24 @@ def config() -> dict:
         "model": os.getenv("LLM_MODEL", "qwen3.5:9b"),
         "base_url": os.getenv("LLM_BASE_URL", ""),
         "api_key": os.getenv("LLM_API_KEY", ""),
-        "price_in": float(os.getenv("PRICE_IN_PER_M", "0")),  # USD per 1M tokens
-        "price_out": float(os.getenv("PRICE_OUT_PER_M", "0")),
+        "price_in": float(os.getenv("PRICE_IN_PER_M") or 0),  # USD per 1M tokens
+        "price_out": float(os.getenv("PRICE_OUT_PER_M") or 0),
     }
+
+
+def preflight() -> str | None:
+    """A readable reason the default local model cannot run, so we fail before crawling anything."""
+    cfg = config()
+    if cfg["provider"] != "ollama":
+        return None if cfg["api_key"] else "LLM_API_KEY is empty (see .env.example)"
+    base = cfg["base_url"] or "http://localhost:11434"
+    try:
+        with urllib.request.urlopen(f"{base}/api/tags", timeout=5) as resp:
+            names = {m["name"] for m in json.load(resp)["models"]}
+    except (OSError, ValueError, KeyError):
+        return f"Ollama is not reachable at {base}. Start it with `ollama serve`, or set up .env for a hosted model."
+    wanted = cfg["model"] if ":" in cfg["model"] else f"{cfg['model']}:latest"
+    return None if wanted in names else f"model {cfg['model']} is not installed. Run `ollama pull {cfg['model']}`."
 
 
 def _post(url: str, body: dict, headers: dict, retries: int = 3) -> dict:
