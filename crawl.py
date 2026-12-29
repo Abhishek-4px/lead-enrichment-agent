@@ -1,0 +1,132 @@
+"""Headless-browser retrieval: render pages, strip boilerplate, harvest contacts. No LLM here."""
+import re
+from dataclasses import dataclass, field
+from urllib.parse import urljoin, urlparse
+
+from playwright.sync_api import BrowserContext, Error as PlaywrightError
+
+# Path keywords worth visiting, best first. Also used as fallback guesses if the homepage links to none.
+KEYWORDS = ["about", "company", "team", "leadership", "contact", "pricing", "customers"]
+BLOCK_SIGNS = ("just a moment", "verify you are human", "access denied", "attention required", "captcha")
+EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+# Addresses that show up in docs/code samples or asset names rather than as real contact points.
+JUNK_EMAIL = re.compile(r"(example|domain|yourcompany|sentry|wixpress)\.|\.(png|jpe?g|svg|webp|gif)$", re.I)
+
+# Runs inside the rendered page. Links and emails are read BEFORE nav/footer are removed,
+# because that is where contact addresses and social links usually live.
+HARVEST_JS = """() => {
+  const links = [...document.querySelectorAll('a[href]')].map(a => ({
+    url: a.href, text: (a.innerText || a.getAttribute('aria-label') || '').trim().slice(0, 80)}));
+  const raw = document.body ? document.body.innerText : '';
+  document.querySelectorAll('script,style,svg,noscript,iframe,nav,header,footer,form,template,[aria-hidden="true"]')
+    .forEach(e => e.remove());
+  const main = document.querySelector('main') || document.body;
+  return {title: document.title, links, raw, text: main ? main.innerText : ''};
+}"""
+
+
+@dataclass
+class Page:
+    url: str
+    title: str = ""
+    text: str = ""
+    links: list[dict] = field(default_factory=list)
+    emails: set[str] = field(default_factory=set)
+
+
+def find_emails(*chunks: str) -> set[str]:
+    return {e.lower().rstrip(".") for c in chunks for e in EMAIL_RE.findall(c) if not JUNK_EMAIL.search(e)}
+
+
+def same_site(url: str, domain: str) -> bool:
+    host = urlparse(url).netloc.lower().split(":")[0]
+    return host == domain or host.endswith("." + domain)
+
+
+def path_words(url: str) -> set[str]:
+    """'/company/about-us' -> {'company', 'about', 'us'}. Whole words, so '/beteam' is not 'team'."""
+    return set(re.split(r"[/_.-]+", urlparse(url).path.lower())) - {""}
+
+
+def rank_links(links: list[dict], domain: str, limit: int) -> list[str]:
+    """One best URL per keyword (shortest path wins), in keyword priority order."""
+    best: dict[str, str] = {}
+    for link in links:
+        url = link["url"].split("#")[0].split("?")[0].rstrip("/")
+        if not url.startswith("http") or not same_site(url, domain):
+            continue
+        path = urlparse(url).path.lower()
+        if path.count("/") > 2 or "/docs" in path or "/blog" in path:
+            continue
+        words = path_words(url)
+        if "customers" in words:
+            words = {"customers"} if path.count("/") == 1 else set()  # index page only, never case studies
+        for kw in KEYWORDS:
+            if kw in words and (kw not in best or len(url) < len(best[kw])):
+                best[kw] = url
+    ordered = [best[k] for k in KEYWORDS if k in best]
+    return list(dict.fromkeys(ordered))[:limit]
+
+
+def fetch(context: BrowserContext, url: str, log: list[str], retries: int = 1) -> Page | None:
+    """Render one URL. Returns None (and logs why) instead of raising."""
+    for attempt in range(retries + 1):
+        page = context.new_page()
+        try:
+            resp = page.goto(url, wait_until="domcontentloaded", timeout=25_000)
+            try:
+                page.wait_for_load_state("networkidle", timeout=6_000)
+            except PlaywrightError:
+                pass  # analytics-heavy sites never go idle; the DOM we have is enough
+            status = resp.status if resp else 0
+            if status == 429 and attempt < retries:
+                page.wait_for_timeout(5_000)
+                continue
+            if status >= 400:
+                log.append(f"HTTP {status}: {url}")
+                return None
+            data = page.evaluate(HARVEST_JS)
+            head = (data["title"] + " " + data["raw"][:600]).lower()
+            if len(data["raw"]) < 2_000 and any(s in head for s in BLOCK_SIGNS):
+                log.append(f"bot blocker: {url}")
+                return None
+            mailtos = " ".join(l["url"][7:].split("?")[0] for l in data["links"] if l["url"].startswith("mailto:"))
+            return Page(page.url, data["title"], data["text"], data["links"], find_emails(data["raw"], mailtos))
+        except PlaywrightError as exc:
+            if attempt == retries:
+                log.append(f"{type(exc).__name__}: {url}: {str(exc).splitlines()[0][:120]}")
+        finally:
+            page.close()
+    return None
+
+
+def crawl(context: BrowserContext, domain: str, max_pages: int, log: list[str]) -> list[Page]:
+    home = fetch(context, f"https://{domain}", log) or fetch(context, f"https://www.{domain}", log, retries=0)
+    if home is None:
+        return []
+    targets = rank_links(home.links, domain, max_pages - 1)
+    if not targets:
+        targets = [urljoin(home.url, f"/{k}") for k in KEYWORDS[: max_pages - 1]]
+    pages = [home]
+    seen = {home.url.rstrip("/")}
+    for url in targets:
+        page = fetch(context, url, log)
+        if page and page.url.rstrip("/") not in seen:  # redirects often land on an already-seen page
+            seen.add(page.url.rstrip("/"))
+            pages.append(page)
+    return pages
+
+
+def compact(pages: list[Page], per_page: int = 6_000, total: int = 22_000) -> str:
+    """Token budget: drop lines already seen on an earlier page, then cap per page and overall."""
+    seen: set[str] = set()
+    out = []
+    for page in pages:
+        lines = []
+        for line in page.text.splitlines():
+            line = " ".join(line.split())
+            if len(line) > 2 and line not in seen:
+                seen.add(line)
+                lines.append(line)
+        out.append(f"## {page.title} ({page.url})\n" + "\n".join(lines)[:per_page])
+    return "\n\n".join(out)[:total]
